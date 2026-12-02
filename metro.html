@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MetroMate Bengaluru | Metro & Tourist Guide</title>
+<style>
+:root{--bg:#f4f6fb;--ink:#172033;--muted:#687386;--purple:#7544c8;--green:#15966b;--yellow:#d5a400;--pink:#d64b91;--card:#fff;--line:#e7eaf1}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,Arial,sans-serif}
+header{background:linear-gradient(120deg,#21153f,#432b75);color:white;padding:28px max(20px,calc((100% - 1180px)/2))}
+.brand{font-size:13px;letter-spacing:2px;text-transform:uppercase;opacity:.8}.hero{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap}
+h1{font-size:clamp(28px,5vw,42px);margin:10px 0}.hero p{margin:0;color:#e5ddf5}.hero-icon{font-size:64px}
+main{max-width:1180px;margin:24px auto;padding:0 18px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px}.stat,.panel,.station-card{background:var(--card);border:1px solid var(--line);border-radius:16px}
+.stat{padding:16px}.stat strong{font-size:25px;display:block}.stat span{font-size:13px;color:var(--muted)}
+.toolbar{display:grid;grid-template-columns:1fr 220px;gap:12px;margin:18px 0}
+input,select{width:100%;padding:14px;border:1px solid #dce1eb;border-radius:12px;background:white;font-size:15px;outline:none}
+input:focus,select:focus{border-color:var(--purple)}
+.layout{display:grid;grid-template-columns:330px 1fr;gap:18px;align-items:start}
+.panel{overflow:hidden}.panel-head{padding:17px 18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+.panel-head h2{font-size:17px;margin:0}.station-list{max-height:690px;overflow:auto;padding:8px}
+.station{width:100%;text-align:left;border:0;background:white;padding:12px;border-radius:10px;display:flex;gap:11px;align-items:center;cursor:pointer;margin:2px 0;color:var(--ink)}
+.station:hover,.station.active{background:#f1edfa}.dot{width:11px;height:11px;border-radius:50%;flex:none}.station small{display:block;color:var(--muted);margin-top:3px}
+.detail{padding:22px}.eyebrow{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:1.2px}
+.detail h2{font-size:28px;margin:7px 0}.line-pill{display:inline-block;padding:6px 10px;border-radius:20px;font-size:12px;font-weight:700;background:#f0eafa;color:var(--purple)}
+.detail p{color:var(--muted);line-height:1.6}.places{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}
+.place{border:1px solid var(--line);border-radius:14px;padding:15px;background:#fff}.place .emoji{font-size:26px}.place h3{font-size:16px;margin:8px 0 5px}.place p{font-size:13px;margin:0 0 10px}.distance{font-size:12px;color:var(--muted);display:block;margin-bottom:12px}
+a.map{display:inline-block;color:var(--purple);font-size:13px;font-weight:700;text-decoration:none}
+.empty{padding:30px;text-align:center;color:var(--muted)}.note{font-size:12px;color:var(--muted);line-height:1.5;margin-top:18px}
+footer{text-align:center;padding:26px;color:var(--muted);font-size:12px}
+@media(max-width:760px){.layout{grid-template-columns:1fr}.station-list{max-height:260px}.toolbar{grid-template-columns:1fr}.places{grid-template-columns:1fr}.stats{grid-template-columns:repeat(3,1fr)}.stat{padding:12px}.stat strong{font-size:20px}}
+</style>
+</head>
+<body>
+<header><div class="brand">MetroMate Bengaluru</div><div class="hero"><div><h1>Explore Bengaluru by Metro 🚇</h1><p>Find a station, discover nearby places and plan your next city adventure.</p></div><div class="hero-icon">🏙️</div></div></header>
+<main>
+  <section class="stats">
+    <div class="stat"><strong id="stationCount">0</strong><span>Stations listed</span></div>
+    <div class="stat"><strong>3</strong><span>Metro lines included</span></div>
+    <div class="stat"><strong id="placeCount">0</strong><span>Nearby highlights</span></div>
+  </section>
+  <div class="toolbar">
+    <input id="search" type="search" placeholder="Search station or tourist place…">
+    <select id="lineFilter"><option value="All">All metro lines</option><option>Purple</option><option>Green</option><option>Yellow</option></select>
+  </div>
+  <div class="layout">
+    <section class="panel">
+      <div class="panel-head"><h2>Metro stations</h2><span id="shown" class="eyebrow"></span></div>
+      <div class="station-list" id="stationList"></div>
+    </section>
+    <section class="panel">
+      <div class="detail" id="detail"><div class="empty">Choose a metro station to see nearby attractions.</div></div>
+    </section>
+  </div>
+  <p class="note">Project/demo data: distances are approximate and should be verified before travel. Metro station names and line grouping can change as new sections open. Use the map links for current directions. This page is an independent student project and is not affiliated with BMRCL.</p>
+</main>
+<footer>MetroMate Bengaluru · Discover more, one station at a time.</footer>
+<script>
+const stations = [
+// PURPLE LINE
+...`Whitefield (Kadugodi)|Hopefarm Channasandra|Kadugodi Tree Park|Pattandur Agrahara|Sri Sathya Sai Hospital|Nallurhalli|Kundalahalli|Seetharamapalya|Hoodi|Garudacharpalya|Singayyanapalya|Krishnarajapura (KR Puram)|Benniganahalli|Baiyappanahalli|Swami Vivekananda Road|Indiranagar|Halasuru|Trinity|Mahatma Gandhi Road (MG Road)|Cubbon Park|Dr. B. R. Ambedkar Station (Vidhana Soudha)|Sir M. Visvesvaraya Station (Central College)|Nadaprabhu Kempegowda Station (Majestic)|KSR Railway Station|Magadi Road|Hosahalli|Vijayanagar|Attiguppe|Deepanjali Nagar|Mysore Road|Nayandahalli|Rajarajeshwari Nagar|Jnanabharathi|Pattanagere|Kengeri Bus Terminal|Kengeri|Challaghatta`.split("|").map(name=>({name,line:"Purple"})),
+// GREEN LINE
+...`Madavara|Chikkabidarakallu|Manjunathnagar|Nagasandra|Dasarahalli|Jalahalli|Peenya Industry|Peenya|Goraguntepalya|Yeshwanthpur|Sandal Soap Factory|Mahalakshmi|Rajajinagar|Kuvempu Road|Srirampura|Mantri Square Sampige Road|Chickpete|Krishna Rajendra Market (KR Market)|National College|Lalbagh|South End Circle|Jayanagar|Rashtreeya Vidyalaya Road (RV Road)|Banashankari|Jaya Prakash Nagar|Yelachenahalli|Konanakunte Cross|Doddakallasandra|Vajarahalli|Thalaghattapura|Silk Institute`.split("|").map(name=>({name,line:"Green"})),
+// YELLOW LINE
+...`Rashtreeya Vidyalaya Road (RV Road)|Ragigudda|Jayadeva Hospital|BTM Layout|Central Silk Board|Bommanahalli|Hongasandra|Kudlu Gate|Singasandra|Hosa Road|Beratena Agrahara|Electronic City|Infosys Foundation Konappana Agrahara|Huskur Road|Biocon Hebbagodi|Delta Electronics Bommasandra`.split("|").map(name=>({name,line:"Yellow"}))
+];
+const places = {
+"Whitefield (Kadugodi)":[["🌳","Kadugodi Tree Park","Green space for a relaxed walk","2 km"],["🛍️","Forum Shantiniketan","Shopping, food and entertainment","3 km"]],
+"Kadugodi Tree Park":[["🌳","Kadugodi Tree Park","A neighbourhood park with walking paths","0.5 km"]],
+"Indiranagar":[["☕","100 Feet Road","Popular food, cafés and shopping stretch","1 km"],["🛍️","Indiranagar shopping district","Explore boutiques and restaurants","0.8 km"]],
+"Halasuru":[["🛕","Halasuru Someshwara Temple","Historic Shiva temple","1 km"],["🌊","Ulsoor Lake","Lake-side walks and boating area","1.5 km"]],
+"Trinity":[["🌊","Ulsoor Lake","Popular lake near the station","1.2 km"],["🛍️","Commercial Street","Shopping street in central Bengaluru","2 km"]],
+"Mahatma Gandhi Road (MG Road)":[["🌳","Cubbon Park","Large central city park","1.5 km"],["🏛️","Visvesvaraya Industrial & Technological Museum","Science and technology exhibits","1.2 km"],["🛍️","Brigade Road","Shopping and dining street","0.5 km"]],
+"Cubbon Park":[["🌳","Cubbon Park","Green city park with walking paths","0.3 km"],["🏛️","Government Museum","One of India's oldest museums","1.2 km"],["📚","State Central Library","Historic red building inside the park","0.8 km"]],
+"Dr. B. R. Ambedkar Station (Vidhana Soudha)":[["🏛️","Vidhana Soudha","Iconic Karnataka legislature building","0.3 km"],["🏛️","Attara Kacheri","Historic High Court building","0.7 km"]],
+"Sir M. Visvesvaraya Station (Central College)":[["🏛️","Freedom Park","Public park and heritage site","1.5 km"],["🏛️","Karnataka Chitrakala Parishath","Art galleries and exhibitions","1.8 km"]],
+"Nadaprabhu Kempegowda Station (Majestic)":[["🚌","Kempegowda Bus Station","Major Bengaluru bus terminal","0.3 km"],["🚆","KSR Bengaluru City Railway Station","Main city railway station","0.7 km"]],
+"KSR Railway Station":[["🚆","KSR Bengaluru City Railway Station","Major railway terminal","0.3 km"],["🏛️","Freedom Park","Historic public park","1.8 km"]],
+"Vijayanagar":[["🛕","Vijayanagar local temples","Explore temples and neighbourhood markets","1 km"],["🛍️","Vijayanagar shopping area","Local shopping and eateries","0.8 km"]],
+"Mysore Road":[["🛕","Gali Anjaneya Temple","Well-known Hanuman temple","2.5 km"],["🌿","Nayandahalli lake area","Local outdoor spot","2 km"]],
+"Yeshwanthpur":[["🛍️","Orion Mall","Shopping, dining and entertainment","3 km"],["🚆","Yeshwanthpur Railway Station","Major railway station","0.5 km"]],
+"Mahalakshmi":[["🛕","ISKCON Bengaluru","Hilltop Krishna temple complex","3 km"],["🛍️","Orion Mall","Shopping and entertainment","2.5 km"]],
+"Mantri Square Sampige Road":[["🛍️","Mantri Square Mall","Shopping, dining and entertainment","0.2 km"]],
+"Chickpete":[["🛍️","Chickpete Market","Traditional wholesale shopping district","0.5 km"],["🏛️","Bangalore Fort","Historic fort remains","1.2 km"],["🛕","Kote Venkataramana Temple","Historic temple near the fort","1.2 km"]],
+"Krishna Rajendra Market (KR Market)":[["🌸","KR Market Flower Market","Colourful and busy wholesale flower market","0.3 km"],["🏛️","Tipu Sultan's Summer Palace","Historic palace and museum","1.5 km"],["🛕","Bangalore Fort","Historic fort remains","1 km"]],
+"National College":[["🛕","Basavanagudi Bull Temple","Famous Nandi temple","2 km"],["🛍️","Gandhi Bazaar","Traditional market street","1.5 km"]],
+"Lalbagh":[["🌺","Lalbagh Botanical Garden","Famous botanical garden and glass house","0.5 km"],["🛕","Basavanagudi Bull Temple","Historic temple in Basavanagudi","2.5 km"]],
+"South End Circle":[["🛍️","Jayanagar 4th Block Market","Shopping and street-food area","1 km"],["🌳","Lalbagh Botanical Garden","Garden and heritage glass house","2 km"]],
+"Jayanagar":[["🛍️","Jayanagar 4th Block","Shopping, cafés and local food","0.8 km"],["🌳","Madhavan Park","Neighbourhood park","1 km"]],
+"Banashankari":[["🛕","Banashankari Amma Temple","Well-known temple","1.5 km"],["🛍️","Banashankari market","Local shopping and food","0.7 km"]],
+"Rashtreeya Vidyalaya Road (RV Road)":[["🌳","JP Park (J.P. Park)","Large public park in Mathikere","5 km"],["🛍️","Jayanagar 4th Block","Shopping and dining","1.5 km"]],
+"Madavara":[["🏢","Bangalore International Exhibition Centre","Exhibition and event venue","1 km"]],
+"Nagasandra":[["🛍️","Nagasandra local market","Local shops and eateries","0.8 km"],["🏢","BIEC","Exhibition venue","3 km"]],
+"Peenya":[["🏭","Peenya Industrial Area","Major industrial hub","1 km"]],
+"Goraguntepalya":[["🛍️","IKEA Nagasandra","Large home-furnishing store","4 km"],["🏢","World Trade Center Bengaluru","Business and commercial complex","4 km"]],
+"Rajajinagar":[["🛍️","Orion Mall","Shopping and entertainment","2 km"],["🛕","ISKCON Bengaluru","Temple complex","3 km"]],
+"BTM Layout":[["🌊","Madiwala Lake","Urban lake and bird habitat","2 km"],["🛍️","BTM food streets","Restaurants and cafés","1 km"]],
+"Jayadeva Hospital":[["🌳","JP Nagar neighbourhood parks","Local green spaces","1–2 km"],["🛍️","Jayanagar shopping area","Shopping and food","2 km"]],
+"Electronic City":[["🏢","Infosys Electronic City Campus","Known corporate campus (access restrictions may apply)","2 km"],["🌳","Neeladri Road","Restaurants and leisure spots","1.5 km"]],
+"Central Silk Board":[["🛍️","Madiwala Market","Busy local market","2 km"],["🌊","Madiwala Lake","Lake and bird habitat","3 km"]],
+"Bommasandra":[["🌿","Heelalige countryside","Rural surroundings and local scenery","Nearby"]],
+"Jnanabharathi":[["🌳","Bangalore University campus","Large university campus with green spaces","2 km"],["🛕","Sri Rajarajeshwari Temple","Popular temple in Rajarajeshwari Nagar","4 km"]],
+"Rajarajeshwari Nagar":[["🛕","Sri Rajarajeshwari Temple","Popular temple complex","2 km"]],
+"Kengeri":[["🌳","Bangalore University campus","Green university campus","4 km"],["🛕","Rajarajeshwari Temple","Popular temple","5 km"]],
+"Challaghatta":[["🌿","Kengeri–Challaghatta outskirts","Explore local green surroundings","Nearby"]]
+};
+const colors={Purple:"#7544c8",Green:"#15966b",Yellow:"#d5a400",Pink:"#d64b91"};
+let selected = null;
+const $ = id=>document.getElementById(id);
+function renderList(){
+ const q=$("search").value.trim().toLowerCase(), line=$("lineFilter").value;
+ const filtered=stations.filter(s=>(line==="All"||s.line===line)&&(`${s.name} ${s.line}`.toLowerCase().includes(q)||((places[s.name]||[]).some(p=>p[1].toLowerCase().includes(q)))));
+ $("shown").textContent=filtered.length+" shown";
+ $("stationList").innerHTML=filtered.map(s=>`<button class="station ${selected===s.name?"active":""}" data-name="${encodeURIComponent(s.name)}"><span class="dot" style="background:${colors[s.line]}"></span><span>${s.name}<small>${s.line} Line</small></span></button>`).join("")||'<div class="empty">No matching station found.</div>';
+ document.querySelectorAll(".station").forEach(b=>b.addEventListener("click",()=>selectStation(decodeURIComponent(b.dataset.name))));
+}
+function selectStation(name){
+ selected=name; const s=stations.find(x=>x.name===name); if(!s)return;
+ const data=places[name]||[];
+ $("detail").innerHTML=`<div class="eyebrow">Bengaluru Namma Metro · Station guide</div><h2>${s.name}</h2><span class="line-pill" style="color:${colors[s.line]};background:${colors[s.line]}18">${s.line} Line</span><p>Explore places and local highlights around <b>${s.name}</b> metro station. Distances shown are approximate; tap a map link to check the route from the station.</p><h3>Nearby places</h3><div class="places">${data.length?data.map(p=>`<article class="place"><div class="emoji">${p[0]}</div><h3>${p[1]}</h3><p>${p[2]}</p><span class="distance">Approx. distance: ${p[3]}</span><a class="map" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p[1]+" Bengaluru")}">Open in Google Maps ↗</a></article>`).join(""):'<div class="empty">Tourist attractions for this station have not been added yet. You can add them in the <code>places</code> object in this file.</div>'}</div><p class="note">Tip: For accurate walking distance, open Google Maps and set the metro station as your starting point.</p>`;
+ renderList();
+}
+$("search").addEventListener("input",renderList);$("lineFilter").addEventListener("change",renderList);
+$("stationCount").textContent=new Set(stations.map(s=>s.name)).size;
+$("placeCount").textContent=Object.values(places).reduce((n,a)=>n+a.length,0);
+renderList();selectStation("Cubbon Park");
+</script>
+</body>
+</html>
