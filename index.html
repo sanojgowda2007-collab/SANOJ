@@ -1,0 +1,1021 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CricAuction & Tournament Hub</title>
+  <script src="/socket.io/socket.io.js"></script>
+  <style>
+    :root {
+      --bg: #070d1a;
+      --panel: #0f182d;
+      --panel-2: #16223e;
+      --panel-3: #1f3057;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #10b981;
+      --sky: #38bdf8;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --border: rgba(255, 255, 255, 0.09);
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: radial-gradient(circle at top right, #112244 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    #login-screen {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .login-box {
+      width: 100%;
+      max-width: 960px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 28px;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.55);
+    }
+    .login-header { text-align: center; margin-bottom: 24px; }
+    .login-header h1 { margin: 0 0 6px; font-size: 1.75rem; }
+    .role-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+    }
+    .role-card {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .role-card h2 { margin: 0; font-size: 1.12rem; display: flex; justify-content: space-between; align-items: center; }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(15, 24, 45, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.05rem; }
+    .nav-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+    .nav-btn {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 9px;
+      font-weight: 600;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+    .nav-btn.active { background: var(--sky); color: #051626; border-color: transparent; }
+    .session-pill {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    main { max-width: 1340px; margin: 0 auto; padding: 20px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 18px; margin-bottom: 18px; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+    .card h2, .card h3 { margin: 0 0 12px; font-size: 1.06rem; }
+    .muted { color: var(--muted); font-size: 0.86rem; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+    input, select {
+      width: 100%;
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px 12px;
+      font-size: 0.92rem;
+    }
+    .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 12px; }
+    .field { margin-bottom: 12px; }
+    button { font-family: inherit; cursor: pointer; border: none; border-radius: 9px; font-weight: 700; }
+    .btn { background: var(--accent); color: #032218; padding: 10px 14px; font-size: 0.9rem; min-height: 38px; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-sky { background: var(--sky); color: #041524; }
+    .btn-warn { background: var(--warn); color: #221400; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-ghost { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); }
+    .btn-sm { padding: 6px 10px; min-height: 32px; font-size: 0.8rem; }
+    .btn-group { display: flex; flex-wrap: wrap; gap: 8px; }
+    .stack { display: flex; flex-direction: column; gap: 10px; max-height: 340px; overflow-y: auto; }
+    .item {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+    .b-pending, .b-scheduled { background: rgba(148, 163, 184, 0.2); color: #cbd5e1; }
+    .b-live { background: rgba(56, 189, 248, 0.22); color: #7dd3fc; }
+    .b-sold { background: rgba(16, 185, 129, 0.22); color: #34d399; }
+    .b-unsold { background: rgba(239, 68, 68, 0.22); color: #f87171; }
+    .b-completed { background: rgba(245, 158, 11, 0.22); color: #fbbf24; }
+    .lot-banner {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.14), rgba(16, 185, 129, 0.12));
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .timer-readout { font-size: 1.85rem; font-weight: 900; font-variant-numeric: tabular-nums; color: var(--accent); }
+    .timer-readout.urgent { color: var(--danger); }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { padding: 9px 8px; text-align: left; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-size: 0.76rem; text-transform: uppercase; }
+    .toast-wrap {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 360px;
+    }
+    .toast {
+      background: var(--panel-3);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <!-- LOGIN SCREEN -->
+  <div id="login-screen">
+    <div class="login-box">
+      <div class="login-header">
+        <h1>🏏 CricAuction & Tournament Hub</h1>
+        <div class="muted">Real-time server-synced bidding, team credential login, 2-innings match scoring & NRR standings</div>
+      </div>
+      <div class="role-grid">
+        <div class="role-card">
+          <h2>Administrator <span class="badge b-live">Admin</span></h2>
+          <div class="muted">Create tournaments, add teams (auto-generates login/password; re-adding same team keeps old password), start lots & score matches.</div>
+          <form id="admin-login-form">
+            <div class="field">
+              <label>Username</label>
+              <input type="text" id="admin-user" value="admin" required />
+            </div>
+            <div class="field">
+              <label>Password</label>
+              <input type="password" id="admin-pass" value="admin123" required />
+            </div>
+            <button type="submit" class="btn btn-sky" style="width:100%">Login as Administrator</button>
+          </form>
+        </div>
+        <div class="role-card">
+          <h2>Team Owner <span class="badge b-sold">Bidder</span></h2>
+          <div class="muted">Login with your team's generated Login ID and password to place live bids and monitor your squad.</div>
+          <form id="owner-login-form">
+            <div class="field">
+              <label>Team Login ID</label>
+              <input type="text" id="owner-user" placeholder="e.g. mumbai_strikers" required />
+            </div>
+            <div class="field">
+              <label>Team Password</label>
+              <input type="text" id="owner-pass" placeholder="Enter password" required />
+            </div>
+            <button type="submit" class="btn" style="width:100%">Login as Team Owner</button>
+          </form>
+          <div id="owner-login-hints" class="muted" style="font-size:0.78rem"></div>
+        </div>
+        <div class="role-card">
+          <h2>Public Viewer <span class="badge b-completed">Public</span></h2>
+          <div class="muted">Watch live ball-by-ball updates across 1st & 2nd innings, match results, and the NRR points table.</div>
+          <div style="margin-top:auto">
+            <button type="button" id="public-login-btn" class="btn btn-ghost" style="width:100%;padding:12px">
+              Enter Public View
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="admin-screen" class="hidden">
+    <div id="admin-content"></div>
+  </div>
+
+  <div id="owner-screen" class="hidden">
+    <div id="owner-content"></div>
+  </div>
+
+  <div id="public-screen" class="hidden">
+    <div id="public-content"></div>
+  </div>
+
+  <!-- APP SHELL -->
+  <div id="app-shell" class="hidden">
+    <header>
+      <div class="brand">
+        <span>🏏 CricAuction Hub</span>
+        <span id="active-tourn-badge" class="badge b-live">Tournament</span>
+      </div>
+      <nav class="nav-tabs" id="nav-tabs"></nav>
+      <div class="session-pill">
+        <span id="session-info">Session</span>
+        <button type="button" class="btn btn-danger btn-sm" id="logout-btn">Logout</button>
+      </div>
+    </header>
+    <main>
+      <!-- ADMIN VIEW -->
+      <section id="view-admin" class="hidden">
+        <div class="grid-2">
+          <div class="card">
+            <h2>1. Add / Switch Tournament</h2>
+            <form id="create-tourn-form">
+              <div class="form-row">
+                <div>
+                  <label>Tournament Name</label>
+                  <input type="text" id="tourn-name" placeholder="Champions Trophy 2026" required />
+                </div>
+                <div>
+                  <label>Team Purse (₹)</label>
+                  <input type="number" id="tourn-purse" value="10000000" min="100000" step="100000" required />
+                </div>
+                <div>
+                  <label>Overs / Innings</label>
+                  <input type="number" id="tourn-overs" value="5" min="1" max="50" required />
+                </div>
+              </div>
+              <button type="submit" class="btn btn-sky">Create Tournament</button>
+            </form>
+            <div style="margin-top:14px">
+              <label>Active Tournament</label>
+              <select id="admin-tourn-select"></select>
+            </div>
+          </div>
+          <div class="card">
+            <h2>2. Add Team & Credentials</h2>
+            <div class="muted" style="margin-bottom:10px">
+              New team gets a Login ID & Password. Re-adding the same team name keeps its <strong>old password</strong>.
+            </div>
+            <form id="add-team-form">
+              <div class="form-row">
+                <div>
+                  <label>Team Name</label>
+                  <input type="text" id="team-name" placeholder="e.g. Bengaluru Blazers" required />
+                </div>
+                <div>
+                  <label>Owner Name</label>
+                  <input type="text" id="owner-name" placeholder="Optional" />
+                </div>
+              </div>
+              <button type="submit" class="btn">Add / Sync Team</button>
+            </form>
+            <div id="cred-box" class="lot-banner hidden" style="margin-top:12px;margin-bottom:0"></div>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="card">
+            <h2>3. Add Player & Auction Control</h2>
+            <form id="add-player-form">
+              <div class="form-row">
+                <div>
+                  <label>Player Name</label>
+                  <input type="text" id="player-name" placeholder="e.g. Suresh Raina" required />
+                </div>
+                <div>
+                  <label>Role</label>
+                  <select id="player-role">
+                    <option value="Batsman">Batsman</option>
+                    <option value="Bowler">Bowler</option>
+                    <option value="All-Rounder">All-Rounder</option>
+                    <option value="Wicket-Keeper">Wicket-Keeper</option>
+                  </select>
+                </div>
+                <div>
+                  <label>Base Price (₹)</label>
+                  <input type="number" id="player-base" value="500000" min="50000" step="50000" required />
+                </div>
+              </div>
+              <button type="submit" class="btn btn-sky">Add Player</button>
+            </form>
+            <div id="admin-lot-panel" class="lot-banner" style="margin-top:14px"></div>
+            <div id="admin-players-list" class="stack"></div>
+          </div>
+          <div class="card">
+            <h2>4. Admin Monitor: Teams, Squads & Fixtures</h2>
+            <div id="admin-teams-list" class="stack" style="margin-bottom:14px"></div>
+            <h3>Create Match (2-Innings Chase)</h3>
+            <form id="create-match-form" class="form-row">
+              <div>
+                <label>Batting First (Team A)</label>
+                <select id="match-team-a"></select>
+              </div>
+              <div>
+                <label>Chasing Second (Team B)</label>
+                <select id="match-team-b"></select>
+              </div>
+              <div style="display:flex;align-items:flex-end">
+                <button type="submit" class="btn btn-warn" style="width:100%">Start Match</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </section>
+      <!-- AUCTION & SQUADS VIEW -->
+      <section id="view-auction" class="hidden">
+        <div class="grid-2">
+          <div class="card">
+            <h2>Live Bidding Desk</h2>
+            <div id="auction-lot-banner" class="lot-banner"></div>
+            <div id="bidding-controls" class="hidden">
+              <div class="field">
+                <label>Bidding Team</label>
+                <select id="bid-team-select"></select>
+              </div>
+              <div class="btn-group" style="margin-bottom:10px">
+                <button type="button" class="btn" id="btn-bid-min">Bid Min</button>
+                <button type="button" class="btn btn-sky" id="btn-bid-100k">+ ₹1,00,000</button>
+                <button type="button" class="btn btn-sky" id="btn-bid-250k">+ ₹2,50,000</button>
+              </div>
+              <div id="bid-status-msg" class="muted"></div>
+            </div>
+          </div>
+          <div class="card">
+            <h2>Team Squads & Acquired Players</h2>
+            <div id="squad-cards" class="stack"></div>
+          </div>
+        </div>
+        <div class="card">
+          <h2>Live Auction & Sold History</h2>
+          <div id="auction-history-list" class="stack"></div>
+        </div>
+      </section>
+      <!-- PUBLIC VIEW: MATCH DETAILS & POINTS TABLE -->
+      <section id="view-public" class="hidden">
+        <div class="grid-2">
+          <div class="card">
+            <h2>Match Details & Ball-by-Ball Live Score</h2>
+            <div class="field">
+              <label>Select Match</label>
+              <select id="public-match-select"></select>
+            </div>
+            <div id="public-match-card" class="lot-banner"></div>
+            <div id="admin-scorer-controls" class="hidden">
+              <div class="muted" style="margin-bottom:8px">Ball-by-Ball Scorer (Admin)</div>
+              <div class="btn-group">
+                <button type="button" class="btn btn-ghost btn-sm" onclick="sendBall(0, false, false)">0</button>
+                <button type="button" class="btn btn-ghost btn-sm" onclick="sendBall(1, false, false)">1</button>
+                <button type="button" class="btn btn-ghost btn-sm" onclick="sendBall(2, false, false)">2</button>
+                <button type="button" class="btn btn-sm" onclick="sendBall(4, false, false)">4</button>
+                <button type="button" class="btn btn-sm" onclick="sendBall(6, false, false)">6</button>
+                <button type="button" class="btn btn-danger btn-sm" onclick="sendBall(0, true, false)">Wicket</button>
+                <button type="button" class="btn btn-warn btn-sm" onclick="sendBall(0, false, true)">Wide/NB</button>
+                <button type="button" class="btn btn-ghost btn-sm" onclick="completeMatch()">End Match</button>
+              </div>
+            </div>
+            <h3 style="margin-top:14px">Ball-by-Ball Feed</h3>
+            <div id="ball-by-ball-list" class="stack" style="max-height:200px"></div>
+          </div>
+          <div class="card">
+            <h2>Tournament Points Table & NRR</h2>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Team</th>
+                    <th>P</th>
+                    <th>W</th>
+                    <th>L</th>
+                    <th>Pts</th>
+                    <th>NRR</th>
+                  </tr>
+                </thead>
+                <tbody id="points-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <div class="toast-wrap" id="toast-wrap"></div>
+  <script>
+    const socket = io();
+    let snap = null;
+    let session = null;
+    let currentTab = "auction";
+    let clockOffset = 0;
+    const fmtINR = (n) => "₹" + Number(n || 0).toLocaleString("en-IN");
+    function toast(msg) {
+      if (!msg) return;
+      const div = document.createElement("div");
+      div.className = "toast";
+      div.textContent = msg;
+      document.getElementById("toast-wrap").appendChild(div);
+      setTimeout(() => div.remove(), 3800);
+    }
+    function getT() {
+      return snap ? snap.tournament : null;
+    }
+    function getTeam(id) {
+      const t = getT();
+      return t ? t.teams.find((x) => x.id === id) : null;
+    }
+    function getPlayer(id) {
+      const t = getT();
+      return t ? t.players.find((x) => x.id === id) : null;
+    }
+    function renderLoginHints() {
+      const t = getT();
+      const el = document.getElementById("owner-login-hints");
+      if (!t || !t.teams.length) {
+        el.textContent = "No teams yet. Add a team in Administrator login.";
+        return;
+      }
+      el.innerHTML =
+        "Team Credentials: " +
+        t.teams
+          .slice(0, 3)
+          .map((tm) => `<span class="mono">${tm.loginId} / ${tm.password}</span>`)
+          .join(" • ");
+    }
+    // Login handlers
+    document.getElementById("admin-login-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const username = document.getElementById("admin-user").value.trim();
+      const password = document.getElementById("admin-pass").value;
+      const r = await fetch("/api/auth/admin", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, password })
+      });
+      const data = await r.json();
+      if (!r.ok) return toast(data.error || "Login failed");
+      startSession({ role: "admin", label: "Administrator" }, "admin");
+    });
+    document.getElementById("owner-login-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const loginId = document.getElementById("owner-user").value.trim();
+      const password = document.getElementById("owner-pass").value.trim();
+      const t = getT();
+      const r = await fetch("/api/auth/owner", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          tournamentId: t ? t.id : null,
+          loginId,
+          password
+        })
+      });
+      const data = await r.json();
+      if (!r.ok) return toast(data.error || "Invalid team credentials");
+      if (data.snapshot) snap = data.snapshot;
+      startSession(
+        {
+          role: "owner",
+          tournamentId: data.tournamentId,
+          teamId: data.teamId,
+          label: data.label
+        },
+        "auction"
+      );
+    });
+    document.getElementById("public-login-btn").addEventListener("click", () => {
+      startSession({ role: "public", label: "Public Viewer" }, "public");
+    });
+    document.getElementById("logout-btn").addEventListener("click", () => {
+      session = null;
+      document.getElementById("app-shell").classList.add("hidden");
+      document.getElementById("login-screen").classList.remove("hidden");
+      renderLoginHints();
+    });
+    function startSession(sess, tab) {
+      session = sess;
+      currentTab = tab;
+      document.getElementById("login-screen").classList.add("hidden");
+      document.getElementById("app-shell").classList.remove("hidden");
+      document.getElementById("session-info").textContent = session.label;
+      buildTabs();
+      selectTab(currentTab);
+      render();
+      toast(`Logged in as ${session.label}`);
+    }
+    function buildTabs() {
+      const nav = document.getElementById("nav-tabs");
+      const tabs = [];
+      if (session.role === "admin") tabs.push({ id: "admin", label: "Admin Console" });
+      if (session.role === "admin" || session.role === "owner") {
+        tabs.push({ id: "auction", label: "Auction & Squads" });
+      }
+      tabs.push({ id: "public", label: "Matches & Points Table" });
+      nav.innerHTML = tabs
+        .map(
+          (tb) =>
+            `<button type="button" class="nav-btn ${tb.id === currentTab ? "active" : ""}" data-tab="${tb.id}">${tb.label}</button>`
+        )
+        .join("");
+      nav.querySelectorAll(".nav-btn").forEach((b) => {
+        b.addEventListener("click", () => selectTab(b.dataset.tab));
+      });
+    }
+    function selectTab(tabId) {
+      currentTab = tabId;
+      document.querySelectorAll("#nav-tabs .nav-btn").forEach((b) => {
+        b.classList.toggle("active", b.dataset.tab === tabId);
+      });
+      document.getElementById("view-admin").classList.toggle("hidden", tabId !== "admin");
+      document.getElementById("view-auction").classList.toggle("hidden", tabId !== "auction");
+      document.getElementById("view-public").classList.toggle("hidden", tabId !== "public");
+      render();
+    }
+    // Admin actions
+    document.getElementById("create-tourn-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const name = document.getElementById("tourn-name").value.trim();
+      const defaultPurse = document.getElementById("tourn-purse").value;
+      const oversPerMatch = document.getElementById("tourn-overs").value;
+      const r = await fetch("/api/tournaments", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, defaultPurse, oversPerMatch })
+      });
+      const d = await r.json();
+      if (!r.ok) return toast(d.error || "Error");
+      e.target.reset();
+      toast(`Created "${name}"`);
+    });
+    document.getElementById("admin-tourn-select").addEventListener("change", async (e) => {
+      await fetch("/api/tournaments/select", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tournamentId: e.target.value })
+      });
+    });
+    document.getElementById("add-team-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const t = getT();
+      const name = document.getElementById("team-name").value.trim();
+      const ownerName = document.getElementById("owner-name").value.trim();
+      const r = await fetch("/api/teams", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tournamentId: t.id, name, ownerName })
+      });
+      const d = await r.json();
+      if (!r.ok) return toast(d.error || "Failed to add team");
+      const box = document.getElementById("cred-box");
+      box.classList.remove("hidden");
+      box.innerHTML = `
+        <div><strong>${d.reusedPassword ? "Existing Team Synced — Old Password Retained":"New Team Created — Credentials Generated"}</strong></div>
+        <div class="muted" style="margin-top:4px">
+          Team: <strong>${d.team.name}</strong><br/>
+          Login ID: <span class="mono">${d.team.loginId}</span><br/>
+          Password: <span class="mono">${d.team.password}</span>
+        </div>
+      `;
+      e.target.reset();
+      toast(d.reusedPassword ? `${d.team.name} kept old password.` : `${d.team.name} login generated.`);
+    });
+    document.getElementById("add-player-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const t = getT();
+      const name = document.getElementById("player-name").value.trim();
+      const role = document.getElementById("player-role").value;
+      const basePrice = document.getElementById("player-base").value;
+      const r = await fetch("/api/players", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tournamentId: t.id, name, role, basePrice })
+      });
+      const d = await r.json();
+      if (!r.ok) return toast(d.error || "Failed to add player");
+      e.target.reset();
+      document.getElementById("player-base").value = 500000;
+      toast(`Added ${d.player.name}`);
+    });
+    async function startLot(playerId) {
+      const t = getT();
+      const r = await fetch("/api/auction/start", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tournamentId: t.id, playerId })
+      });
+      const d = await r.json();
+      if (!r.ok) toast(d.error || "Could not start lot");
+    }
+    async function finalizeLot() {
+      const t = getT();
+      const r = await fetch("/api/auction/finalize", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tournamentId: t.id })
+      });
+      const d = await r.json();
+      if (!r.ok) toast(d.error || "Could not finalize lot");
+    }
+    function placeBid(amount) {
+      const t = getT();
+      if (!t || !t.auction.activePlayerId) return;
+      const teamId =
+        session.role === "owner"
+          ? session.teamId
+          : document.getElementById("bid-team-select").value;
+      socket.emit(
+        "auction:place_bid",
+        { tournamentId: t.id, teamId, amount },
+        (res) => {
+          const msgEl = document.getElementById("bid-status-msg");
+          if (!res || !res.ok) {
+            msgEl.style.color = "#f87171";
+            msgEl.textContent = (res && res.error) || "Bid rejected";
+          } else {
+            msgEl.style.color = "#34d399";
+            msgEl.textContent = `Bid accepted: ${fmtINR(amount)}`;
+          }
+        }
+      );
+    }
+    document.getElementById("create-match-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const t = getT();
+      const teamAId = document.getElementById("match-team-a").value;
+      const teamBId = document.getElementById("match-team-b").value;
+      const r = await fetch("/api/matches", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tournamentId: t.id, teamAId, teamBId, overs: t.oversPerMatch })
+      });
+      const d = await r.json();
+      if (!r.ok) toast(d.error || "Failed to create match");
+    });
+    function getSelectedMatch() {
+      const t = getT();
+      if (!t || !t.matches.length) return null;
+      const sel = document.getElementById("public-match-select");
+      return t.matches.find((m) => m.id === sel.value) || t.matches[0];
+    }
+    async function sendBall(runs, isWicket, isExtra) {
+      const t = getT();
+      const m = getSelectedMatch();
+      if (!t || !m) return;
+      const r = await fetch(`/api/matches/${m.id}/ball`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tournamentId: t.id, runs, isWicket, isExtra })
+      });
+      const d = await r.json();
+      if (!r.ok) toast(d.error || "Ball error");
+    }
+    async function completeMatch() {
+      const t = getT();
+      const m = getSelectedMatch();
+      if (!t || !m) return;
+      await fetch(`/api/matches/${m.id}/complete`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tournamentId: t.id })
+      });
+    }
+    // Render functions
+    function render() {
+      if (!snap) return;
+      const t = getT();
+      document.getElementById("active-tourn-badge").textContent = t ? t.name : "Tournament";
+      renderLoginHints();
+      if (!session || !t) return;
+      if (session.role === "admin") renderAdmin(t);
+      if (session.role === "admin" || session.role === "owner") renderAuction(t);
+      renderPublic(t);
+      tickTimers();
+    }
+    function renderAdmin(t) {
+      const tSel = document.getElementById("admin-tourn-select");
+      tSel.innerHTML = snap.tournaments
+        .map((tr) => `<option value="${tr.id}" ${tr.id === t.id ? "selected" : ""}>${tr.name}</option>`)
+        .join("");
+      const activePl = t.auction.activePlayerId ? getPlayer(t.auction.activePlayerId) : null;
+      const lotPanel = document.getElementById("admin-lot-panel");
+      if (activePl) {
+        const hb = t.auction.highestBid;
+        lotPanel.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+            <div>
+              <div><strong>LIVE LOT: ${activePl.name}</strong> <span class="badge b-live">${activePl.role}</span></div>
+              <div class="muted">${hb ? `Highest: <strong>${fmtINR(hb.amount)}</strong> (${hb.teamName})` : `Base: ${fmtINR(activePl.basePrice)}`}</div>
+            </div>
+            <div style="text-align:right">
+              <div class="timer-readout js-timer">--s</div>
+              <button type="button" class="btn btn-warn btn-sm" style="margin-top:6px" onclick="finalizeLot()">Sell Now</button>
+            </div>
+          </div>
+        `;
+      } else {
+        lotPanel.innerHTML = `<div class="muted">No active lot. Click <strong>Start Lot</strong> on any pending player.</div>`;
+      }
+      document.getElementById("admin-players-list").innerHTML = t.players.length
+        ? t.players
+            .map((pl) => {
+              const soldTeam = pl.soldToTeamId ? getTeam(pl.soldToTeamId) : null;
+              return `
+                <div class="item">
+                  <div>
+                    <div><strong>${pl.name}</strong> <span class="badge b-${pl.status.toLowerCase()}">${pl.status}</span></div>
+                    <div class="muted">${pl.role} • Base ${fmtINR(pl.basePrice)}${soldTeam ? ` • Sold to <strong>${soldTeam.name}</strong> (${fmtINR(pl.soldPrice)})` : ""}</div>
+                  </div>
+                  ${
+                    pl.status === "PENDING" && !t.auction.activePlayerId
+                      ? `<button type="button" class="btn btn-sm" onclick="startLot('${pl.id}')">Start Lot</button>`
+                      : ""
+                  }
+                </div>
+              `;
+            })
+            .join("")
+        : `<div class="muted">No players in pool.</div>`;
+      document.getElementById("admin-teams-list").innerHTML = t.teams.length
+        ? t.teams
+            .map((tm) => {
+              const squad = tm.players.length
+                ? tm.players.map((p) => `${p.name} (${fmtINR(p.price)})`).join(", ")
+                : "No players bought";
+              return `
+                <div class="item" style="flex-direction:column;align-items:flex-start">
+                  <div style="display:flex;justify-content:space-between;width:100%">
+                    <strong>${tm.name}</strong>
+                    <span class="badge b-sold">Purse: ${fmtINR(tm.purse)}</span>
+                  </div>
+                  <div class="muted mono" style="margin-top:4px">Login: ${tm.loginId} | Pass: ${tm.password}</div>
+                  <div class="muted" style="margin-top:4px">Squad (${tm.players.length}): ${squad}</div>
+                </div>
+              `;
+            })
+            .join("")
+        : `<div class="muted">No teams added yet.</div>`;
+      const opts = t.teams.map((tm) => `<option value="${tm.id}">${tm.name}</option>`).join("");
+      const selA = document.getElementById("match-team-a");
+      const selB = document.getElementById("match-team-b");
+      const prevA = selA.value;
+      const prevB = selB.value;
+      selA.innerHTML = opts;
+      selB.innerHTML = opts;
+      if (prevA && t.teams.some((x) => x.id === prevA)) selA.value = prevA;
+      if (prevB && t.teams.some((x) => x.id === prevB)) selB.value = prevB;
+      else if (t.teams[1]) selB.value = t.teams[1].id;
+    }
+    function renderAuction(t) {
+      const activePl = t.auction.activePlayerId ? getPlayer(t.auction.activePlayerId) : null;
+      const banner = document.getElementById("auction-lot-banner");
+      const controls = document.getElementById("bidding-controls");
+      if (!activePl) {
+        banner.innerHTML = `<div class="muted">No active lot right now. Waiting for Administrator to start a player lot.</div>`;
+        controls.classList.add("hidden");
+      } else {
+        const hb = t.auction.highestBid;
+        const nextMin = hb ? hb.amount + snap.bidStep : activePl.basePrice;
+        banner.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+            <div>
+              <div style="font-size:1.25rem;font-weight:800">${activePl.name} <span class="badge b-live">${activePl.role}</span></div>
+              <div class="muted">Base: ${fmtINR(activePl.basePrice)} • Next Min Bid: <strong>${fmtINR(nextMin)}</strong></div>
+            </div>
+            <div class="timer-readout js-timer">--s</div>
+          </div>
+          <div style="margin-top:10px">
+            ${hb ? `Highest Bid: <strong style="color:#34d399">${fmtINR(hb.amount)}</strong> by <strong>${hb.teamName}</strong>` : "No bids yet."}
+          </div>
+        `;
+        controls.classList.remove("hidden");
+        const teamSel = document.getElementById("bid-team-select");
+        if (session.role === "owner") {
+          const myTeam = getTeam(session.teamId);
+          teamSel.innerHTML = myTeam
+            ? `<option value="${myTeam.id}">${myTeam.name} (Purse: ${fmtINR(myTeam.purse)})</option>`
+            : "";
+          teamSel.disabled = true;
+        } else {
+          teamSel.disabled = false;
+          teamSel.innerHTML = t.teams
+            .map((tm) => `<option value="${tm.id}">${tm.name} (Purse: ${fmtINR(tm.purse)})</option>`)
+            .join("");
+        }
+        document.getElementById("btn-bid-min").textContent = `Bid ${fmtINR(nextMin)}`;
+        document.getElementById("btn-bid-min").onclick = () => placeBid(nextMin);
+        document.getElementById("btn-bid-100k").onclick = () => placeBid(nextMin + 100000);
+        document.getElementById("btn-bid-250k").onclick = () => placeBid(nextMin + 250000);
+      }
+      const squads =
+        session.role === "owner" ? t.teams.filter((tm) => tm.id === session.teamId) : t.teams;
+      document.getElementById("squad-cards").innerHTML = squads.length
+        ? squads
+            .map((tm) => {
+              const pills = tm.players.length
+                ? tm.players
+                    .map((p) => `<span class="badge b-sold" style="margin:2px 4px 2px 0">${p.name} • ${fmtINR(p.price)}</span>`)
+                    .join("")
+                : `<span class="muted">No players acquired yet.</span>`;
+              return `
+                <div class="item" style="flex-direction:column;align-items:flex-start">
+                  <div style="display:flex;justify-content:space-between;width:100%">
+                    <strong>${tm.name}</strong>
+                    <span>Purse Left: <strong>${fmtINR(tm.purse)}</strong></span>
+                  </div>
+                  <div style="margin-top:6px">${pills}</div>
+                </div>
+              `;
+            })
+            .join("")
+        : `<div class="muted">No teams available.</div>`;
+      document.getElementById("auction-history-list").innerHTML = t.auction.logs.length
+        ? t.auction.logs
+            .map(
+              (l) => `
+              <div class="item">
+                <span>${l.text}</span>
+                <span class="muted mono">${l.time}</span>
+              </div>
+            `
+            )
+            .join("")
+        : `<div class="muted">No auction activity yet.</div>`;
+    }
+    function renderPublic(t) {
+      const sel = document.getElementById("public-match-select");
+      const prev = sel.value;
+      sel.innerHTML = t.matches.length
+        ? t.matches
+            .map((m) => {
+              const a = getTeam(m.teamAId)?.name || "Team A";
+              const b = getTeam(m.teamBId)?.name || "Team B";
+              return `<option value="${m.id}">${a} vs ${b} (${m.status})</option>`;
+            })
+            .join("")
+        : `<option value="">No matches</option>`;
+      if (prev && t.matches.some((m) => m.id === prev)) sel.value = prev;
+      const m = getSelectedMatch();
+      const card = document.getElementById("public-match-card");
+      const scorer = document.getElementById("admin-scorer-controls");
+      const ballList = document.getElementById("ball-by-ball-list");
+      if (!m) {
+        card.innerHTML = `<div class="muted">No match created yet.</div>`;
+        scorer.classList.add("hidden");
+        ballList.innerHTML = `<div class="muted">No balls recorded.</div>`;
+      } else {
+        const inn = m.currentInnings === 2 ? m.innings2 : m.innings1;
+        const batTeam = getTeam(inn.battingTeamId);
+        const bowlTeam = getTeam(inn.bowlingTeamId);
+        const ov = `${Math.floor(inn.balls / 6)}.${inn.balls % 6}`;
+        const i1Str = `${getTeam(m.innings1.battingTeamId)?.name || "Inn 1"}: ${m.innings1.runs}/${m.innings1.wickets} (${Math.floor(m.innings1.balls / 6)}.${m.innings1.balls % 6})`;
+        const i2Str = m.currentInnings === 2 || m.innings2.balls > 0
+          ? `${getTeam(m.innings2.battingTeamId)?.name || "Inn 2"}: ${m.innings2.runs}/${m.innings2.wickets} (${Math.floor(m.innings2.balls / 6)}.${m.innings2.balls % 6})`
+          : "2nd innings not started";
+        card.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+            <div>
+              <div><strong>${getTeam(m.teamAId)?.name} vs ${getTeam(m.teamBId)?.name}</strong> <span class="badge b-${m.status.toLowerCase()}">${m.status}</span></div>
+              <div class="muted" style="margin-top:4px">${m.summary}</div>
+              <div class="muted" style="margin-top:4px">${i1Str} • ${i2Str}</div>
+            </div>
+            <div style="text-align:right;font-size:1.45rem;font-weight:900">
+              ${inn.runs}/${inn.wickets}
+              <div class="muted" style="font-size:0.8rem">${batTeam?.name || ""} (${ov}/${m.overs} ov)</div>
+            </div>
+          </div>
+        `;
+        if (session.role === "admin" && m.status !== "COMPLETED") {
+          scorer.classList.remove("hidden");
+        } else {
+          scorer.classList.add("hidden");
+        }
+        const combinedBalls = [...(m.innings2.ballLog || []), ...(m.innings1.ballLog || [])];
+        ballList.innerHTML = combinedBalls.length
+          ? combinedBalls
+              .map((b) => `<div class="item"><span>${b.text}</span><span class="muted mono">${b.time}</span></div>`)
+              .join("")
+          : `<div class="muted">No deliveries logged yet.</div>`;
+      }
+      const rows = t.pointsTable || [];
+      document.getElementById("points-tbody").innerHTML = rows.length
+        ? rows
+            .map(
+              (r, idx) => `
+              <tr>
+                <td>${idx + 1}</td>
+                <td><strong>${r.teamName}</strong></td>
+                <td>${r.played}</td>
+                <td>${r.won}</td>
+                <td>${r.lost}</td>
+                <td><strong>${r.points}</strong></td>
+                <td>${r.nrr > 0 ? "+" + r.nrr : r.nrr}</td>
+              </tr>
+            `
+            )
+            .join("")
+        : `<tr><td colspan="7" class="muted">No standings yet.</td></tr>`;
+    }
+    document.getElementById("public-match-select").addEventListener("change", () => {
+      if (getT()) renderPublic(getT());
+    });
+    function tickTimers() {
+      const t = getT();
+      const els = document.querySelectorAll(".js-timer");
+      if (!t || !t.auction.activePlayerId || !t.auction.lotEndsAt) {
+        els.forEach((el) => (el.textContent = "--s"));
+        return;
+      }
+      const estNow = Date.now() + clockOffset;
+      const secs = Math.max(0, Math.ceil((t.auction.lotEndsAt - estNow) / 1000));
+      els.forEach((el) => {
+        el.textContent = `${secs}s`;
+        el.classList.toggle("urgent", secs <= 5);
+      });
+    }
+    setInterval(tickTimers, 250);
+    socket.on("state:sync", (data) => {
+      snap = data;
+      if (data.serverNow) clockOffset = data.serverNow - Date.now();
+      render();
+    });
+    socket.on("auction:tick", ({ lotEndsAt, serverNow }) => {
+      if (!snap || !snap.tournament) return;
+      if (serverNow) clockOffset = serverNow - Date.now();
+      snap.tournament.auction.lotEndsAt = lotEndsAt;
+      tickTimers();
+    });
+    socket.on("auction:lot_started", (ev) => {
+      if (ev.snapshot) snap = ev.snapshot;
+      render();
+      toast(ev.message);
+    });
+    socket.on("auction:bid_updated", (ev) => {
+      if (ev.snapshot) snap = ev.snapshot;
+      render();
+      toast(ev.message);
+    });
+    socket.on("auction:lot_finalized", (ev) => {
+      if (ev.snapshot) snap = ev.snapshot;
+      render();
+      toast(ev.message);
+    });
+    socket.on("match:ball_updated", (ev) => {
+      if (ev.snapshot) snap = ev.snapshot;
+      render();
+      toast(ev.message);
+    });
+    socket.on("state:sync", () => {
+      if (!snap) return;
+      renderLoginHints();
+    });
+    fetch("/api/state")
+      .then((r) => r.json())
+      .then((d) => {
+        snap = d;
+        if (d.serverNow) clockOffset = d.serverNow - Date.now();
+        renderLoginHints();
+      });
+  </script>
+</body>
+</html> 
